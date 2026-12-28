@@ -4,9 +4,9 @@ A full-stack support ticket management system with AI-powered ticket classificat
 
 ## Tech Stack
 - **Backend:** Django 5, Django REST Framework
-- **Frontend:** React 18, Vite, Bootstrap 5
+- **Frontend:** React 19, Vite, Bootstrap 5
 - **Database:** PostgreSQL 15
-- **AI Integration:** Groq API (Llama 3 8B)
+- **AI Integration:** Groq API (`openai/gpt-oss-20b`)
 - **Infrastructure:** Docker & Docker Compose
 
 ## Features
@@ -19,12 +19,15 @@ A full-stack support ticket management system with AI-powered ticket classificat
 
 ### Prerequisites
 - Docker and Docker Compose installed.
-- (Optional) Python 3.11+ and Node.js 18+ for local development without Docker.
+- (Optional) Python 3.11+ and Node.js 20.19+ for local development without Docker.
 
 ### Running with Docker (Recommended)
 
 1.  Clone or unzip the repository.
-2.  Ensure the `.env` file is present in the root directory (containing `GROQ_API_KEY`).
+2.  Create a `.env` file in the root directory with your own [Groq API key](https://console.groq.com/keys):
+    ```
+    GROQ_API_KEY=your_key_here
+    ```
 3.  Run the application:
     ```bash
     docker-compose up --build
@@ -33,13 +36,15 @@ A full-stack support ticket management system with AI-powered ticket classificat
     - **Frontend:** [http://localhost:5173](http://localhost:5173)
     - **Backend API:** [http://localhost:8000/api/](http://localhost:8000/api/)
 
-### ⚠️ Important Note regarding LLM
-This project uses **Groq API** for ultra-fast inference. An API key is provided in the `.env` file for demonstration purposes. If it expires or hits limits, please update `GROQ_API_KEY` in `.env`.
+### Notes on the LLM
+- No API key is included in this repository, and `.env` is ignored by Git.
+- If the key is missing or a Groq call fails, tickets can still be submitted. The suggestion falls back to `general` / `medium`, and failed calls are logged by the backend. If every ticket gets those values, check the backend log.
+- The model can be changed by setting `GROQ_MODEL` in the backend service's environment in `docker-compose.yml`.
 
 ## Design Decisions
 
-### LLM Choice: Groq (Llama 3 8B)
-I chose Groq's Llama 3 8B model because of its **exceptional speed**. For a user interface feature like "auto-classify as you type," latency is the most critical factor. Standard APIs like OpenAI can take seconds, which breaks the flow. Groq returns results in sub-second times, making the "real-time" suggestion feel instantaneous.
+### LLM Choice: Groq (`openai/gpt-oss-20b`)
+Suggestions appear while the user is typing, so response time matters more than using the largest model. I chose Groq for its fast inference and a small model because sorting a ticket into a few fixed categories is a simple task.
 
 ### Database Aggregation
 The statistics endpoint (`/api/tickets/stats/`) uses Django's `aggregate` and `annotate` functions to perform calculations at the database level. This ensures scalability even with thousands of tickets, avoiding inefficient Python-level loops.
@@ -47,7 +52,7 @@ The statistics endpoint (`/api/tickets/stats/`) uses Django's `aggregate` and `a
 ### Containerization
 The project is split into `backend` and `frontend` services efficiently:
 - The backend runs migrations automatically on startup.
-- The frontend proxy is configured to talk to the backend service.
+- The frontend calls the backend API directly at `http://localhost:8000/api`.
 - Data persistence is handled via a Docker volume `postgres_data`.
 
 ## API Endpoints
