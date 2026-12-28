@@ -97,7 +97,7 @@ class ClassifyView(APIView):
             }
             payload = {
                 "messages": [{"role": "user", "content": prompt}],
-                "model": "llama3-8b-8192", # Using a fast model on Groq
+                "model": os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b"),
                 "response_format": {"type": "json_object"}
             }
             
